@@ -204,6 +204,8 @@ const CSS = `
     padding: 0 32px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 28px;
     min-height: 535px;
     position: relative;
     z-index: 2;
@@ -289,27 +291,25 @@ const CSS = `
   }
 
   .about-lg-banner {
-    position: absolute;
-    right: -50px;
-    bottom: -75px; /* peek under the stats bar */
-    width: 55%;
-    max-width: 680px;
-    z-index: 1;
+    position: relative;
+    flex: 0 0 45%;
+    max-width: 600px;
+    margin-left: auto;
+    padding-bottom: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 2;
     pointer-events: none;
-  }
-
-  @media (max-width: 1450px) {
-    .about-lg-banner {
-      right: 0;
-    }
   }
 
   .about-lg-banner img {
     width: 100%;
     height: auto;
+    max-height: 460px;
     display: block;
     object-fit: contain;
-    object-position: bottom right;
+    object-position: center right;
   }
 
   .about-stats-bar {
@@ -381,6 +381,7 @@ const CSS = `
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+      gap: 0;
       min-height: 400px;
       padding: 0 28px;
     }
@@ -431,7 +432,8 @@ const CSS = `
       padding: 0 20px; 
       min-height: auto; 
       flex-direction: column; 
-      align-items: flex-start; 
+      align-items: flex-start;
+      gap: 0;
     }
     .about-trail-wrapper { display: none; }
     .about-content {  padding-bottom: 20px; width: 100%; }
