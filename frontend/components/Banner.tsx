@@ -19,7 +19,7 @@ const BTN_HOVER_TEXT = "#FFFFFF";
 const SERVICE_BASE = "/our-services";
 /* Full-width banner artwork (mascot + shield sit in the centre of the file).
    Place the image at /public/images/banner/transindia-protection-haven.png */
-const HERO_IMAGE = "/new-banners/home-banner-new.png";
+const HERO_IMAGE = "/new-banners/hero-banner.png";
 
 /* Horizontal position of the background so the mascot lands in the middle
    column (between the copy and the quote form). Nudge the px value if your
