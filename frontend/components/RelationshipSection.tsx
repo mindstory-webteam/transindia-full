@@ -90,7 +90,7 @@ export default function RelationshipSection() {
           {/* Left Mascot */}
           <div className="rel-mascot-col">
             <img
-              src="/images/home/insurance-mascot.png"
+              src="/new-banners/holding-shield.png"
               alt="TransIndia Mascot with shield"
               className="rel-mascot-img"
             />
