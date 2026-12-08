@@ -140,7 +140,7 @@ export default function TeamSection() {
 
             <div className="team-image-col">
               <img
-                src="/images/3-people-img.png"
+                src="/new-banners/team-section-home.png"
                 alt="TransIndia Insurance Professionals"
                 className="team-photo"
               />

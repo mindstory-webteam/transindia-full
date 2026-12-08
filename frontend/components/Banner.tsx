@@ -17,7 +17,14 @@ const BTN_HOVER_BG = "#0B2563";
 const BTN_HOVER_TEXT = "#FFFFFF";
 
 const SERVICE_BASE = "/our-services";
-const HERO_IMAGE = "/images/banner/banner-6.png";
+/* Full-width banner artwork (mascot + shield sit in the centre of the file).
+   Place the image at /public/images/banner/transindia-protection-haven.png */
+const HERO_IMAGE = "/new-banners/home-banner-new.png";
+
+/* Horizontal position of the background so the mascot lands in the middle
+   column (between the copy and the quote form). Nudge the px value if your
+   copy/form widths change: bigger = character moves right. */
+const HERO_BG_POS_X = "calc(50% + 80px)";
 
 const INSURANCE_TYPES = [
   "Health Insurance",
@@ -825,9 +832,23 @@ export default function Banner() {
         .hero-section{
           position:relative !important;
           background:linear-gradient(180deg, #F0F8FD 0%, #E6F3FA 100%) !important;
-          padding:100px 0 56px !important;
+          padding:0 0 56px !important;
           overflow:hidden !important;
           border-bottom:1px solid #E2E8F0 !important;
+        }
+
+        /* ---- full-width background artwork band (desktop) ---- */
+        .hero-band{
+          position:relative !important;
+          padding:100px 0 40px !important;
+          background-color:#EAF6FC !important;
+          background-image:
+            linear-gradient(90deg, rgba(240,248,253,0.92) 0%, rgba(240,248,253,0.65) 22%, rgba(240,248,253,0) 42%),
+            linear-gradient(180deg, rgba(240,248,253,0) 78%, rgba(234,246,252,1) 100%),
+            url('${HERO_IMAGE}') !important;
+          background-size:100% 100%, 100% 100%, cover !important;
+          background-position:center, center, ${HERO_BG_POS_X} center !important;
+          background-repeat:no-repeat !important;
         }
         .hero-wrap{ position:relative !important; z-index:1 !important; max-width:1440px !important; margin:0 auto !important; padding:0 clamp(16px, 2.5vw, 28px) !important; }
 
@@ -835,7 +856,10 @@ export default function Banner() {
         .hero-hero{ display:flex !important; align-items:center !important; gap:28px !important; }
         .hero-copy{ flex:1 1 42% !important; min-width:0 !important; }
         .hero-art{ flex:1 1 30% !important; min-width:0 !important; display:flex !important; justify-content:center !important; }
+        .hero-art{ min-height:440px !important; }
         .hero-art img{ width:100% !important; max-width:520px !important; height:auto !important; object-fit:contain !important; }
+        /* desktop: the mascot comes from the band background, so the column is an empty spacer */
+        .hero-art .hero-art-img{ display:none !important; }
         .hero-form{ flex:0 0 330px !important; min-width:0 !important; }
 
         .hero-headline{
@@ -1111,12 +1135,24 @@ export default function Banner() {
         @media(max-width:1180px){
           .hero-hero{ flex-wrap:wrap !important; }
           .hero-copy{ flex:1 1 100% !important; order:1 !important; padding-top:40px !important; }
-          .hero-art{ flex:1 1 48% !important; order:3 !important; }
+          .hero-art{ flex:1 1 48% !important; order:3 !important; min-height:0 !important; }
           .hero-form{ flex:1 1 44% !important; order:4 !important; max-width:420px !important; }
+          /* stacked layouts: drop the full-width background and show the artwork
+             as a card, cropped around the mascot so it stays centred */
+          .hero-band{ background-image:none !important; background-color:transparent !important; padding-bottom:0 !important; }
+          .hero-art .hero-art-img{
+            display:block !important;
+            aspect-ratio:5 / 4 !important;
+            object-fit:cover !important;
+            object-position:53% center !important;
+            border-radius:20px !important;
+            margin:0 auto !important;
+          }
           .hero-services{ grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
         }
         @media(max-width:1024px){
-          .hero-section{ padding:64px 0 44px !important; }
+          .hero-section{ padding:0 0 44px !important; }
+          .hero-band{ padding:64px 0 0 !important; }
           .hero-wrap{ padding:0 clamp(16px, 2.5vw, 28px) !important; }
           .hero-hero{ flex-wrap:wrap !important; }
           /* iPad Pro & tablets: same stacked order — copy -> bricks -> mascot -> form */
@@ -1164,6 +1200,8 @@ export default function Banner() {
             background: "linear-gradient(180deg, #F0F8FD 0%, #E6F3FA 100%)",
           }}
         >
+          {/* ---- full-width band carrying the background artwork ---- */}
+          <div className="hero-band">
           <div className="hero-wrap">
             <div className="hero-hero">
               {/* ---- left: headline, copy, CTAs, stats ---- */}
@@ -1255,6 +1293,7 @@ export default function Banner() {
               {/* ---- middle: artwork ---- */}
               <div className="hero-art">
                 <img
+                  className="hero-art-img"
                   src={HERO_IMAGE}
                   alt="Insurance coverage for your family"
                 />
@@ -1265,7 +1304,10 @@ export default function Banner() {
                 <QuotePanel />
               </div>
             </div>
+          </div>
+          </div>
 
+          <div className="hero-wrap">
             {/* ---- bottom: eight services (desktop only) ---- */}
             <div className="hero-services-desktop">
               <ServiceGrid />
