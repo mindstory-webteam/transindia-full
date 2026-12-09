@@ -2,43 +2,45 @@
 
 import Breadcrum from "@/components/Breadcrum";
 
-const contactCards = [
+/* ── Hero action buttons (Contact page only) ── */
+const heroButtons = [
   {
-    icon: "/images/contact-us/CONTACT/Contact Icons - Call.png",
-    label: "Call us",
-    sub: "Mon–Sat, 9:30 – 5:30",
-    highlight: "1800 425 8084",
-    highlightHref: "tel:18004258084",
-    badge: "Toll free",
-    badgeColor: "#2AC764",
+    key: "call",
+    label: "Call Us",
+    href: "tel:18004258084",
+    className: "hero-btn hero-btn--call",
+    external: false,
+    icon: (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z" />
+      </svg>
+    ),
   },
   {
-    icon: "/images/contact-us/CONTACT/Contact Icons - Msg.png",
-    label: "Live chat",
-    cta: "Start Chat",
-    ctaHref: "https://wa.me/917510400320",
-    badge: "Available 24/7",
-    badgeColor: "#2AC764",
+    key: "whatsapp",
+    label: "WhatsApp",
+    href: "https://wa.me/917510400320",
+    className: "hero-btn hero-btn--whatsapp",
+    external: true,
+    icon: (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.45 9.45 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.47 9.48-9.47 2.53 0 4.91.99 6.7 2.78a9.4 9.4 0 0 1 2.77 6.7c0 5.22-4.25 9.46-9.47 9.46zm8.06-17.53A11.33 11.33 0 0 0 12.04.63C5.76.63.65 5.74.65 12.02c0 2.01.52 3.97 1.52 5.69L.56 23.37l5.78-1.52a11.36 11.36 0 0 0 5.69 1.45h.01c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z" />
+      </svg>
+    ),
   },
   {
-    icon: "/images/contact-us/CONTACT/Contact Icons - mail.png",
-    label: "Email Us",
-    highlight: "care@transindia.com",
-    highlightHref: "mailto:care@transindia.com",
-    badge: "Mon–sat",
-    badgeColor: "#6b7280",
-  },
-  {
-    icon: "/images/contact-us/CONTACT/Contact Icons - Location.png",
-    label: "Visit Us",
-    sub: "Walk-in welcome",
-    highlight: "Find Nearest Branch",
-    highlightHref: "https://maps.google.com",
-    badge: "Kochi",
-    badgeColor: "#6b7280",
+    key: "mail",
+    label: "Mail Us",
+    href: "mailto:care@transindia.com",
+    className: "hero-btn hero-btn--mail",
+    external: false,
+    icon: (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4.24-7.47 4.67a1 1 0 0 1-1.06 0L4 8.24V6l8 5 8-5v2.24z" />
+      </svg>
+    ),
   },
 ];
-import ContactCards from "../ContactCards";
 
 export default function ContactHero() {
   return (
@@ -65,12 +67,27 @@ export default function ContactHero() {
                 Have a question, want expert advice, or need help with a claim? Our team
                 is available 7 days a week — call, chat, or visit us.
               </p>
+
+              {/* ── Call / WhatsApp / Mail buttons ── */}
+              <div className="contact-hero-actions">
+                {heroButtons.map((btn) => (
+                  <a
+                    key={btn.key}
+                    href={btn.href}
+                    className={btn.className}
+                    {...(btn.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    {btn.icon}
+                    <span>{btn.label}</span>
+                  </a>
+                ))}
+              </div>
             </div>
 
             {/* ── Large-screen banner image ── */}
             <div className="contact-lg-banner">
               <img
-                 src="/new-banners/contact.png"
+                src="/new-banners/contact.png"
                 alt="Contact us representative"
                 className="contact-lg-banner-img"
               />
@@ -86,9 +103,6 @@ export default function ContactHero() {
             </div>
           </div>
         </section>
-
-        {/* ── Contact Cards bar (outside section so hero bg doesn't bleed onto cards) ── */}
-        {/* <ContactCards /> */}
       </div>
     </>
   );
@@ -134,7 +148,9 @@ const CSS = `
 
   .contact-content {
     flex: 0 0 52%;
-    padding-bottom: 150px;
+    padding-bottom: 110px;
+    position: relative;
+    z-index: 3;
   }
 
   .contact-title {
@@ -154,6 +170,60 @@ const CSS = `
     max-width: 480px;
     margin: 0;
   }
+
+  /* ── Hero action buttons ── */
+  .contact-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .hero-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-family: var(--font-sora), "Sora", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1.5px solid transparent;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+  }
+  .hero-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 18, 80, 0.15);
+  }
+  .hero-btn:focus-visible {
+    outline: 2px solid #001250;
+    outline-offset: 3px;
+  }
+
+  .hero-btn--call {
+    background: #F15A40;
+    color: #fff;
+  }
+  .hero-btn--call:hover { background: #e04a30; }
+
+  .hero-btn--whatsapp {
+    background: #25D366;
+    color: #fff;
+  }
+  .hero-btn--whatsapp:hover { background: #1fbe5a; }
+
+  .hero-btn--mail {
+    background: #fff;
+    color: #001250;
+    border-color: #20BEC6;
+  }
+  .hero-btn--mail svg { color: #20BEC6; }
+  .hero-btn--mail:hover { background: #20BEC6; color: #fff; }
+  .hero-btn--mail:hover svg { color: #fff; }
 
   /* ── Large-screen banner: anchored to the bottom, never cropped ── */
   .contact-lg-banner {
@@ -192,7 +262,6 @@ const CSS = `
   /* Wide desktops: keep the mascot from drifting too far inward */
   @media (min-width: 1500px) {
     .contact-lg-banner {
-     
       width: 680px;
     }
   }
@@ -221,9 +290,9 @@ const CSS = `
   }
 
   @media (max-width: 900px) {
-    .contact-content { 
-      flex: 1; 
-      padding-bottom: 180px; 
+    .contact-content {
+      flex: 1;
+      padding-bottom: 180px;
     }
     .contact-inner {
       min-height: auto;
@@ -241,6 +310,9 @@ const CSS = `
     .contact-hero {
       overflow: hidden;
       background: linear-gradient(180deg, #F0F8FD 0%, #E6F3FA 100%);
+    }
+    .contact-content {
+      max-width: 58%;
     }
     .contact-sm-banner {
       display: flex;
@@ -263,6 +335,11 @@ const CSS = `
       object-fit: contain;
       object-position: bottom right;
     }
+    .hero-btn {
+      height: 44px;
+      padding: 0 18px;
+      font-size: 14px;
+    }
   }
 
   @media (max-width: 600px) {
@@ -280,6 +357,21 @@ const CSS = `
     .contact-trail-wrapper { display: none; }
     .contact-content { padding-bottom: 16px; width: 100%; }
     .contact-title { font-size: 28px; }
+
+    /* Three equal buttons in one row on phones */
+    .contact-hero-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .hero-btn {
+      height: 44px;
+      padding: 0 8px;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .hero-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 
     /* Show the small-screen banner between content and cards */
     .contact-sm-banner {
