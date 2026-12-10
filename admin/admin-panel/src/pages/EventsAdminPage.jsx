@@ -40,9 +40,10 @@ const PAGE_STYLES = `
 
 const CATEGORY_OPTIONS = ["Webinar", "Workshop", "Conference", "Community", "Meetup", "Other"];
 
+// Only title + at least one image are required; everything else is optional.
 const emptyForm = {
   title: "",
-  category: "Webinar",
+  category: "",
   customCategory: "",
   date: "",
   endDate: "",
@@ -55,13 +56,19 @@ const emptyForm = {
 // API model exposes `id` (and removes `_id`); support both just in case.
 const getId = (e) => e?.id || e?._id;
 
-const isUpcoming = (iso) => {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return true;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return d >= today;
+// Date is optional, so an event can be Upcoming, Past, or have no date at all.
+const hasDate = (iso) => !!iso && !isNaN(new Date(iso).getTime());
+
+const startOfToday = () => {
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  return t;
 };
+
+const isUpcoming = (iso) => hasDate(iso) && new Date(iso) >= startOfToday();
+const isPast = (iso) => hasDate(iso) && new Date(iso) < startOfToday();
+
+const statusOf = (ev) => (isUpcoming(ev.date) ? "Upcoming" : isPast(ev.date) ? "Past" : "No date");
 
 const toDateInput = (iso) => {
   if (!iso) return "";
@@ -129,7 +136,7 @@ export default function EventsAdminPage() {
       
       setFormData({
         title: event.title || "",
-        category: isCustom ? "Other" : (event.category || "Webinar"),
+        category: isCustom ? "Other" : (event.category || ""),
         customCategory: isCustom ? event.category : "",
         date: toDateInput(event.date),
         endDate: toDateInput(event.endDate),
@@ -209,33 +216,39 @@ export default function EventsAdminPage() {
   // ── Save ───────────────────────────────────────────────────────────────────
   const handleSaveEvent = async (e) => {
     e.preventDefault();
-    if (!formData.title || !formData.date) {
-      toast.error("Title and date are required");
+    // Required: title + at least one image
+    if (!formData.title.trim()) {
+      toast.error("Title is required");
+      return;
+    }
+    if (existingImages.length + newImages.length === 0) {
+      toast.error("Please upload at least one image");
+      return;
+    }
+    if (formData.date && formData.endDate && formData.endDate < formData.date) {
+      toast.error("End date can't be before the start date");
       return;
     }
 
-    // Determine the final category: use customCategory if "Other" is selected
-    const finalCategory = formData.category === "Other" 
-      ? formData.customCategory 
-      : formData.category;
-
-    if (!finalCategory) {
-      toast.error("Please select or enter a category");
-      return;
-    }
+    // Category is optional: use customCategory if "Other" is selected
+    const finalCategory = (
+      formData.category === "Other" ? formData.customCategory : formData.category
+    ).trim();
 
     try {
       setSaving(true);
 
+      // Optional fields are always sent (possibly empty) so clearing a field
+      // while editing actually removes it; the server ignores empty values on create.
       const fd = new FormData();
-      fd.append("title", formData.title);
+      fd.append("title", formData.title.trim());
       fd.append("date", formData.date);
-      if (formData.endDate) fd.append("endDate", formData.endDate);
-      if (formData.time) fd.append("time", formData.time);
-      if (formData.location) fd.append("location", formData.location);
+      fd.append("endDate", formData.endDate);
+      fd.append("time", formData.time);
+      fd.append("location", formData.location);
       fd.append("category", finalCategory);
-      if (formData.description) fd.append("description", formData.description);
-      if (formData.href) fd.append("href", formData.href);
+      fd.append("description", formData.description);
+      fd.append("href", formData.href);
 
       // IMPORTANT: field name MUST be "images" to match upload.array("images", 10)
       newImages.forEach((n) => fd.append("images", n.file));
@@ -307,12 +320,12 @@ export default function EventsAdminPage() {
   // ── Filtered list (tabs) ─────────────────────────────────────────────────────
   const filteredEvents = events.filter((ev) => {
     if (activeTab === "upcoming") return isUpcoming(ev.date);
-    if (activeTab === "past") return !isUpcoming(ev.date);
+    if (activeTab === "past") return isPast(ev.date);
     return true;
   });
 
   const upcomingCount = events.filter((e) => isUpcoming(e.date)).length;
-  const pastCount = events.length - upcomingCount;
+  const pastCount = events.filter((e) => isPast(e.date)).length;
 
   // ── Exports ──────────────────────────────────────────────────────────────────
   const fileStamp = () => new Date().toISOString().slice(0, 10);
@@ -332,7 +345,7 @@ export default function EventsAdminPage() {
         ev.time || "",
         ev.location || "",
         (ev.images?.length || 0),
-        isUpcoming(ev.date) ? "Upcoming" : "Past",
+        statusOf(ev),
         ev.description || "",
       ]);
     });
@@ -374,7 +387,7 @@ export default function EventsAdminPage() {
       ev.time || "",
       ev.location || "",
       String(ev.images?.length || 0),
-      isUpcoming(ev.date) ? "Upcoming" : "Past",
+      statusOf(ev),
     ]);
 
     autoTable(doc, {
@@ -471,7 +484,8 @@ export default function EventsAdminPage() {
               <tbody>
                 {filteredEvents.map((ev) => {
                   const cover = ev.imageUrl || ev.images?.[0];
-                  const up = isUpcoming(ev.date);
+                  const status = statusOf(ev);
+                  const up = status === "Upcoming";
                   return (
                     <tr key={getId(ev)} className="ev-row" onClick={(e) => handleRowClick(e, ev)} style={{ borderBottom: "1px solid var(--ti-line)" }}>
                       <td style={{ padding: "12px 20px" }}>
@@ -502,7 +516,7 @@ export default function EventsAdminPage() {
                           color: up ? "#03543F" : "#64748B",
                           padding: "4px 8px", borderRadius: 4, fontSize: 12, fontWeight: 600,
                         }}>
-                          {up ? "Upcoming" : "Past"}
+                          {status}
                         </span>
                       </td>
                       <td style={{ padding: "16px 20px", textAlign: "right", display: "flex", justifyContent: "flex-end", gap: 10 }}>
@@ -535,14 +549,15 @@ export default function EventsAdminPage() {
 
             <form onSubmit={handleSaveEvent} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div>
-                <label style={labelStyle}>Event Title</label>
+                <label style={labelStyle}>Event Title <span style={{ color: "#E1483B" }}>*</span></label>
                 <input required type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} style={inputStyle} />
               </div>
 
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <div style={{ flex: "1 1 180px" }}>
-                  <label style={labelStyle}>Category</label>
+                  <label style={labelStyle}>Category <span style={{ color: "var(--ti-muted)", fontWeight: 400 }}>(optional)</span></label>
                   <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} style={{ ...inputStyle, background: "#fff" }}>
+                    <option value="">— None —</option>
                     {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
@@ -559,15 +574,15 @@ export default function EventsAdminPage() {
                   </div>
                 )}
                 <div style={{ flex: "1 1 180px" }}>
-                  <label style={labelStyle}>Location</label>
+                  <label style={labelStyle}>Location <span style={{ color: "var(--ti-muted)", fontWeight: 400 }}>(optional)</span></label>
                   <input type="text" placeholder="Online Webinar / Kochi, Kerala" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} style={inputStyle} />
                 </div>
               </div>
 
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <div style={{ flex: "1 1 160px" }}>
-                  <label style={labelStyle}>Date</label>
-                  <input required type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} style={inputStyle} />
+                  <label style={labelStyle}>Date <span style={{ color: "var(--ti-muted)", fontWeight: 400 }}>(optional)</span></label>
+                  <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} style={inputStyle} />
                 </div>
                 <div style={{ flex: "1 1 160px" }}>
                   <label style={labelStyle}>End Date <span style={{ color: "var(--ti-muted)", fontWeight: 400 }}>(optional)</span></label>
@@ -580,7 +595,7 @@ export default function EventsAdminPage() {
               </div>
 
               <div>
-                <label style={labelStyle}>Description</label>
+                <label style={labelStyle}>Description <span style={{ color: "var(--ti-muted)", fontWeight: 400 }}>(optional)</span></label>
                 <textarea rows={4} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} style={{ ...inputStyle, fontFamily: "inherit" }} />
               </div>
 
@@ -591,7 +606,7 @@ export default function EventsAdminPage() {
 
               {/* Images */}
               <div>
-                <label style={labelStyle}>Gallery Images</label>
+                <label style={labelStyle}>Gallery Images <span style={{ color: "#E1483B" }}>*</span></label>
 
                 {(existingImages.length > 0 || newImages.length > 0) && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
@@ -627,7 +642,7 @@ export default function EventsAdminPage() {
                     Click to upload or drag &amp; drop
                   </span>
                   <span style={{ fontSize: 12, color: "var(--ti-muted)" }}>
-                    PNG, JPG, WEBP — the first image is the cover. Up to 10 images, 5 MB each.
+                    At least one image required. PNG, JPG, WEBP — the first image is the cover. Up to 10 images, 5 MB each.
                   </span>
                 </div>
 

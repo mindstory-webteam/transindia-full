@@ -17,8 +17,26 @@ const destroyMany = (publicIds = []) =>
       .map((id) => cloudinary.uploader.destroy(id).catch(() => null))
   );
 
+// Everything except title + images is optional.
+const OPTIONAL_FIELDS = ["date", "endDate", "time", "location", "category", "description", "href"];
+
+// Empty form values ("" / "null" / "undefined") become undefined, so optional
+// fields can be left blank on create and cleared on edit.
+const clean = (v) => {
+  if (v === undefined || v === null) return undefined;
+  const s = String(v).trim();
+  return s === "" || s === "null" || s === "undefined" ? undefined : s;
+};
+
+const parseIds = (raw) => {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String).map((s) => s.trim()).filter(Boolean);
+  return String(raw).split(",").map((s) => s.trim()).filter(Boolean);
+};
+
 // ── GET /api/events ────────────────────────────────────────────────
 // Optional query: ?category=Webinar  ?scope=upcoming|past
+// Dated events come first (soonest first); undated events go last, newest first.
 exports.getEvents = async (req, res, next) => {
   try {
     const { category, scope } = req.query;
@@ -32,7 +50,9 @@ exports.getEvents = async (req, res, next) => {
       query.date = scope === "upcoming" ? { $gte: startOfToday } : { $lt: startOfToday };
     }
 
-    const events = await Event.find(query).sort({ date: 1 }); // soonest first
+    const found = await Event.find(query).sort({ date: 1, createdAt: -1 });
+    const events = [...found.filter((e) => e.date), ...found.filter((e) => !e.date)];
+
     res.json({ success: true, count: events.length, data: events });
   } catch (err) {
     next(err);
@@ -52,93 +72,111 @@ exports.getEvent = async (req, res, next) => {
 
 // ── POST /api/events ───────────────────────────────────────────────
 // multipart/form-data: text fields + image files under the "images" field.
+// Required: title + at least one image.
 exports.createEvent = async (req, res, next) => {
-  try {
-    const uploaded = mapFiles(req.files);
-    const images = uploaded.map((u) => u.url);
-    const imagePublicIds = uploaded.map((u) => u.public_id);
+  const uploaded = mapFiles(req.files);
+  const uploadedIds = uploaded.map((u) => u.public_id);
 
-    const event = await Event.create({
-      title:       req.body.title,
-      date:        req.body.date,
-      endDate:     req.body.endDate || undefined,
-      time:        req.body.time,
-      location:    req.body.location,
-      category:    req.body.category,
-      description: req.body.description,
-      href:        req.body.href,
-      imageUrl:    images[0], // cover defaults to the first uploaded image
+  try {
+    const title = clean(req.body.title);
+    if (!title || !uploaded.length) {
+      await destroyMany(uploadedIds); // don't leave orphan uploads in Cloudinary
+      return res.status(400).json({
+        success: false,
+        message: !title ? "Title is required" : "At least one image is required",
+      });
+    }
+
+    const images = uploaded.map((u) => u.url);
+    const data = {
+      title,
       images,
-      imagePublicIds,
+      imagePublicIds: uploadedIds,
+      imageUrl: images[0], // cover defaults to the first uploaded image
+    };
+
+    OPTIONAL_FIELDS.forEach((f) => {
+      const v = clean(req.body[f]);
+      if (v !== undefined) data[f] = v;
     });
 
+    const event = await Event.create(data);
     res.status(201).json({ success: true, data: event });
   } catch (err) {
+    await destroyMany(uploadedIds);
     next(err);
   }
 };
 
 // ── PUT /api/events/:id ────────────────────────────────────────────
 // Updates text fields, can append OR replace gallery images, and can
-// remove specific images.
+// remove specific images. The event must still have at least one image.
 //   replaceImages=true            → delete all existing, use the new uploads
 //   removeImageIds=id1,id2        → remove these Cloudinary public_ids
 //   (new "images" files)          → appended unless replaceImages=true
+// Sending an optional field as "" clears it.
 exports.updateEvent = async (req, res, next) => {
+  const uploaded = mapFiles(req.files);
+  const uploadedIds = uploaded.map((u) => u.public_id);
+
+  const fail = async (status, message) => {
+    await destroyMany(uploadedIds);
+    return res.status(status).json({ success: false, message });
+  };
+
   try {
     const event = await Event.findById(req.params.id);
-    if (!event) return res.status(404).json({ success: false, message: "Event not found" });
+    if (!event) return fail(404, "Event not found");
 
-    // 1) text fields — only overwrite the ones actually sent
-    ["title", "date", "endDate", "time", "location", "category", "description", "href"].forEach(
-      (f) => {
-        if (req.body[f] !== undefined) event[f] = req.body[f];
-      }
-    );
-
-    // 2) remove selected images
-    let removeIds = req.body.removeImageIds;
-    if (removeIds) {
-      if (typeof removeIds === "string") {
-        removeIds = removeIds.split(",").map((s) => s.trim()).filter(Boolean);
-      }
-      await destroyMany(removeIds);
-
-      const removeSet = new Set(removeIds);
-      const keepUrls = [];
-      const keepIds = [];
-      (event.imagePublicIds || []).forEach((pid, i) => {
-        if (!removeSet.has(pid)) {
-          keepIds.push(pid);
-          keepUrls.push(event.images[i]);
-        }
-      });
-      event.images = keepUrls;
-      event.imagePublicIds = keepIds;
+    // 1) text fields — only touch the ones actually sent
+    if (req.body.title !== undefined) {
+      const title = clean(req.body.title);
+      if (!title) return fail(400, "Title is required");
+      event.title = title;
     }
+    OPTIONAL_FIELDS.forEach((f) => {
+      if (req.body[f] !== undefined) event[f] = clean(req.body[f]);
+    });
 
-    // 3) new uploads — append or replace
-    const uploaded = mapFiles(req.files);
-    if (uploaded.length) {
-      const replace = String(req.body.replaceImages) === "true";
-      if (replace) {
-        await destroyMany(event.imagePublicIds);
-        event.images = uploaded.map((u) => u.url);
-        event.imagePublicIds = uploaded.map((u) => u.public_id);
+    // 2) work out the final gallery BEFORE deleting anything from Cloudinary
+    const replace = String(req.body.replaceImages) === "true" && uploaded.length > 0;
+    const removeSet = new Set(parseIds(req.body.removeImageIds));
+
+    const keepUrls = [];
+    const keepIds = [];
+    const dropIds = [];
+
+    (event.images || []).forEach((url, i) => {
+      const pid = event.imagePublicIds?.[i];
+      if (replace || (pid && removeSet.has(pid))) {
+        if (pid) dropIds.push(pid);
       } else {
-        event.images.push(...uploaded.map((u) => u.url));
-        event.imagePublicIds.push(...uploaded.map((u) => u.public_id));
+        keepUrls.push(url);
+        keepIds.push(pid);
       }
-    }
+    });
 
-    // 4) keep the cover image valid
-    if (!event.imageUrl || !event.images.includes(event.imageUrl)) {
-      event.imageUrl = event.images[0];
+    const finalUrls = [...keepUrls, ...uploaded.map((u) => u.url)];
+    const finalIds = [...keepIds, ...uploadedIds];
+
+    if (!finalUrls.length) return fail(400, "An event needs at least one image");
+
+    event.images = finalUrls;
+    event.imagePublicIds = finalIds;
+
+    // 3) keep the cover image valid
+    if (!event.imageUrl || !finalUrls.includes(event.imageUrl)) {
+      event.imageUrl = finalUrls[0];
     }
 
     await event.save();
+
+    // 4) only now remove the dropped images from Cloudinary
+    await destroyMany(dropIds);
+
     res.json({ success: true, data: event });
   } catch (err) {
+    await destroyMany(uploadedIds);
     next(err);
   }
 };
