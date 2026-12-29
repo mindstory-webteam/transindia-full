@@ -87,7 +87,7 @@ export default function ContactHero() {
             {/* ── Large-screen banner image ── */}
             <div className="contact-lg-banner">
               <img
-                src="/new-banners/contact.png"
+                src="/new-banners/Transindia-Contact-Us-Banner.png"
                 alt="Contact us representative"
                 className="contact-lg-banner-img"
               />
@@ -96,7 +96,7 @@ export default function ContactHero() {
             {/* ── Small-screen banner image ── */}
             <div className="contact-sm-banner">
               <img
-                src="/new-banners/contact.png"
+                src="/new-banners/Transindia-Contact-Us-Banner.png"
                 alt="Contact us banner"
                 className="contact-sm-banner-img"
               />
