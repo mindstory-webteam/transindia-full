@@ -125,10 +125,10 @@ export default function CareerDetailPage() {
               </p>
             </div>
             <div className="cd-mobile-visual">
-              <img src="/images/career/careers_hero.png" alt="TransIndia Careers" />
+              <img src="/new-banners/career-banner-1.png" alt="TransIndia Careers" />
             </div>
             <div className="cd-lg-banner">
-              <img src="/images/career/careers_hero.png" alt="TransIndia Careers Banner" />
+              <img src="/new-banners/career-banner-1.png" alt="TransIndia Careers Banner" />
             </div>
           </div>
         </section>
